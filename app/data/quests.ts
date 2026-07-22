@@ -1,0 +1,64 @@
+export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer';
+
+export interface BaseQuest {
+  id: string;
+  title: string;
+  locationName: string;
+  instructions: string;
+  type: QuestType;
+  clueReward: string; // The secret unlocked after winning
+}
+
+export interface FlappyQuest extends BaseQuest {
+  type: 'flappy';
+  targetScore: number;
+}
+
+export interface QuizQuest extends BaseQuest {
+  type: 'quiz';
+  question: string;
+  options: string[];
+  correctIndex: number;
+}
+
+export interface TextQuest extends BaseQuest {
+  type: 'text-answer';
+  question: string;
+  acceptedAnswers: string[];
+}
+
+export type QuestConfig = FlappyQuest | QuizQuest | TextQuest;
+
+// Central Registry of all QR Code Destinations
+export const QUEST_REGISTRY: Record<string, QuestConfig> = {
+  'library-station': {
+    id: 'library-station',
+    title: 'The Great Archives',
+    locationName: 'Main Library - 2nd Floor',
+    type: 'flappy',
+    instructions: 'Navigate through 5 obstacles to unlock the archive vault key!',
+    targetScore: 5,
+    clueReward: 'CLUE #1: The secret word is "DISCOVERY"',
+  },
+  'fountain-station': {
+    id: 'fountain-station',
+    title: 'Historic Trivia',
+    locationName: 'Central Courtyard Fountain',
+    type: 'quiz',
+    instructions: 'Answer the historical question correctly to proceed.',
+    question: 'In what year was the university founding stone placed?',
+    options: ['1895', '1912', '1924', '1950'],
+    correctIndex: 2,
+    clueReward: 'CLUE #2: The next station lies near the oldest Oak tree.',
+  },
+  'admin-building': {
+    id: 'admin-building',
+    title: 'Security Clearance',
+    locationName: 'Administration Hall',
+    type: 'text-answer',
+    instructions: 'Find the plaque near the entrance and enter the middle name of the first Dean.',
+    question: 'What is the middle name on the entrance plaque?',
+    acceptedAnswers: ['Alexander', 'alexander'],
+    clueReward: 'CLUE #3: Look behind the grand staircase.',
+  },
+};

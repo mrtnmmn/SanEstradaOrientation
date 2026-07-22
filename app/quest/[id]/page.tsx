@@ -1,78 +1,129 @@
+// app/quest/[id]/page.tsx
 'use client';
 
-import { use, useEffect, useState } from 'react';
+import { use, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { QUEST_REGISTRY, QuestConfig } from '@/app/data/quests';
 
-const QUEST_DATA: Record<string, { title: string; challenge: string; answer: string }> = {
-  'test': {
-    title: 'The Great Archive',
-    challenge: 'Find the year the main hall was built.',
-    answer: '1924',
-  },
-  'courtyard-fountain': {
-    title: 'Whispering Waters',
-    challenge: 'Count the bronze frogs around the rim.',
-    answer: '6',
-  },
-};
+// Import your quest mini-games
+import FlappyMinigame from '@/app/components/minigames/FlappyMinigame';
+import QuizMinigame from '@/app/components/minigames/QuizMinigame';
 
 export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
-  const quest = QUEST_DATA[id];
-  const [input, setInput] = useState('');
-  const [solved, setSolved] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+
+  // 1. Fetch quest configuration from database or static registry
+  const quest: QuestConfig | undefined = QUEST_REGISTRY[id];
 
   useEffect(() => {
-    // Check if previously completed
+    if (!quest) return;
     const completed = JSON.parse(localStorage.getItem('completed_quests') || '[]');
-    if (completed.includes(id)) setSolved(true);
-  }, [id]);
+    if (completed.includes(quest.id)) {
+      setUnlocked(true);
+    }
+  }, [quest]);
 
-  if (!quest) return <div className="p-6 text-center">Quest location not found.</div>;
+  if (!quest) {
+    return (
+      <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+        <div className="bg-white p-6 rounded-2xl shadow-sm text-center">
+          <h1 className="text-lg font-bold text-slate-800">Invalid QR Code</h1>
+          <p className="text-xs text-slate-500 mt-1">This quest location does not exist.</p>
+        </div>
+      </main>
+    );
+  }
 
-  const handleSolve = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (input.trim() === quest.answer) {
-      const completed = JSON.parse(localStorage.getItem('completed_quests') || '[]');
-      if (!completed.includes(id)) {
-        localStorage.setItem('completed_quests', JSON.stringify([...completed, id]));
-      }
-      setSolved(true);
-    } else {
-      alert('Incorrect answer, try again!');
+  const handleWin = () => {
+    const completed = JSON.parse(localStorage.getItem('completed_quests') || '[]');
+    if (!completed.includes(quest.id)) {
+      localStorage.setItem('completed_quests', JSON.stringify([...completed, quest.id]));
+    }
+    setUnlocked(true);
+  };
+
+  // 2. Dynamic Minigame Renderer
+  const renderMinigame = () => {
+    switch (quest.type) {
+      case 'flappy':
+        return <FlappyMinigame targetScore={quest.targetScore} onWin={handleWin} />;
+
+      case 'quiz':
+        return (
+          <QuizMinigame
+            question={quest.question}
+            options={quest.options}
+            correctIndex={quest.correctIndex}
+            onWin={handleWin}
+          />
+        );
+
+      case 'text-answer':
+        return (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const val = new FormData(e.currentTarget).get('ans')?.toString().trim().toLowerCase();
+              if (quest.acceptedAnswers.map((a) => a.toLowerCase()).includes(val || '')) {
+                handleWin();
+              } else {
+                alert('Wrong answer!');
+              }
+            }}
+            className="space-y-3"
+          >
+            <p className="text-sm text-slate-700">{quest.question}</p>
+            <input
+              name="ans"
+              type="text"
+              required
+              placeholder="Your answer..."
+              className="w-full p-3 border rounded-xl text-sm"
+            />
+            <button type="submit" className="w-full bg-blue-600 text-white font-bold p-3 rounded-xl text-sm">
+              Submit Answer
+            </button>
+          </form>
+        );
+
+      default:
+        return <p className="text-xs text-slate-400">Minigame type not supported.</p>;
     }
   };
 
   return (
-    <main className="p-6 max-w-md mx-auto min-h-screen flex flex-col justify-center">
-      <h1 className="text-2xl font-bold mb-2">{quest.title}</h1>
-      
-      {solved ? (
-        <div className="bg-green-100 border border-green-400 text-green-700 p-4 rounded-lg text-center">
-          🎉 Quest Completed!
-          <button 
-            onClick={() => router.push('/')}
-            className="mt-4 block w-full bg-green-600 text-white py-2 rounded-lg font-medium"
-          >
-            View Progress
-          </button>
+    <main className="min-h-screen bg-slate-100 flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-white rounded-3xl p-6 shadow-md border border-slate-200">
+        {/* Header Information */}
+        <div className="text-center mb-6">
+          <span className="text-[10px] font-bold tracking-wider uppercase bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full">
+            {quest.locationName}
+          </span>
+          <h1 className="text-xl font-bold mt-2 text-slate-800">{quest.title}</h1>
+          <p className="text-xs text-slate-500 mt-1">{quest.instructions}</p>
         </div>
-      ) : (
-        <form onSubmit={handleSolve} className="space-y-4">
-          <p className="text-gray-700">{quest.challenge}</p>
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Enter your answer"
-            className="w-full border p-3 rounded-lg text-lg"
-          />
-          <button type="submit" className="w-full bg-blue-600 text-white py-3 rounded-lg text-lg font-bold">
-            Submit Solution
-          </button>
-        </form>
-      )}
+
+        {/* Dynamic View: Game vs Reward */}
+        {!unlocked ? (
+          renderMinigame()
+        ) : (
+          <div className="bg-emerald-50 border border-emerald-300 rounded-2xl p-6 text-center text-emerald-800">
+            <div className="text-3xl mb-1">🏅</div>
+            <h2 className="text-base font-bold mb-2">Station Cleared!</h2>
+            <div className="bg-white border border-emerald-200 p-3 rounded-xl text-xs font-mono text-emerald-900 mb-4 shadow-sm">
+              {quest.clueReward}
+            </div>
+            <button
+              onClick={() => router.push('/')}
+              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm"
+            >
+              Back to Overview
+            </button>
+          </div>
+        )}
+      </div>
     </main>
   );
 }
