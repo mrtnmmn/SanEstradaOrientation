@@ -10,7 +10,8 @@ export default function AdminQRCodesPage() {
   useEffect(() => {
     // Dynamically grab current host (e.g., http://localhost:3000 or https://your-domain.com)
     // setBaseUrl(window.location.origin);
-    setBaseUrl('http://192.168.1.33:3000');
+    //setBaseUrl('http://192.168.1.33:3000');
+    setBaseUrl('https://san-estrada-orientation.vercel.app')
   }, []);
 
   const handlePrint = () => {
