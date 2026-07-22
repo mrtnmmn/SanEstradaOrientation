@@ -1,4 +1,4 @@
-export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer';
+export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze';
 
 export interface BaseQuest {
   id: string;
@@ -27,7 +27,12 @@ export interface TextQuest extends BaseQuest {
   acceptedAnswers: string[];
 }
 
-export type QuestConfig = FlappyQuest | QuizQuest | TextQuest;
+export interface TiltQuest extends BaseQuest {
+  type: 'tilt-maze';
+  // Optional: add a grid size or time limit later if needed
+}
+
+export type QuestConfig = FlappyQuest | QuizQuest | TextQuest | TiltQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -60,5 +65,13 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     question: 'What is the middle name on the entrance plaque?',
     acceptedAnswers: ['Alexander', 'alexander'],
     clueReward: 'CLUE #3: Look behind the grand staircase.',
+  },
+  'gyro-station': {
+    id: 'gyro-station',
+    title: 'Gravity Labyrinth',
+    locationName: 'Physics Dept Courtyard',
+    type: 'tilt-maze',
+    instructions: 'Tilt your device to guide the energy sphere into the extraction portal!',
+    clueReward: 'CLUE #4: The master key is hidden inside the solar array.',
   },
 };

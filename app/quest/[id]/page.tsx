@@ -8,6 +8,7 @@ import { QUEST_REGISTRY, QuestConfig } from '@/app/data/quests';
 // Import your quest mini-games
 import FlappyMinigame from '@/app/components/minigames/FlappyMinigame';
 import QuizMinigame from '@/app/components/minigames/QuizMinigame';
+import TiltMazeMinigame from '@/app/components/minigames/TiltMazeMinigame';
 
 export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -49,6 +50,9 @@ export default function QuestPage({ params }: { params: Promise<{ id: string }> 
     switch (quest.type) {
       case 'flappy':
         return <FlappyMinigame targetScore={quest.targetScore} onWin={handleWin} />;
+
+      case 'tilt-maze':
+        return <TiltMazeMinigame onWin={handleWin} />;
 
       case 'quiz':
         return (
