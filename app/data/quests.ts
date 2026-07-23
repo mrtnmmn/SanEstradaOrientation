@@ -1,4 +1,4 @@
-export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze' | 'cannon';
+export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze' | 'cannon' | 'hive';
 
 export interface BaseQuest {
   id: string;
@@ -37,7 +37,12 @@ export interface CannonQuest extends BaseQuest {
   targetScore: number;
 }
 
-export type QuestConfig = FlappyQuest | QuizQuest | TextQuest | TiltQuest | CannonQuest;
+export interface HiveQuest extends BaseQuest {
+  type: 'hive';
+  targetTime: number;
+}
+
+export type QuestConfig = FlappyQuest | QuizQuest | TextQuest | TiltQuest | CannonQuest | HiveQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -87,5 +92,14 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     instructions: 'Hold FIRE to charge your shot, tilt the barrel up and down, and hit 3 targets!',
     targetScore: 3,
     clueReward: 'CLUE #5: The treasure box combination starts with 7.',
+  },
+  'hive-station': {
+    id: 'hive-station',
+    title: 'Bee Sanctuary',
+    locationName: 'Botanical Gardens',
+    type: 'hive',
+    instructions: 'Rotate the shield to protect the central hive from incoming bees for 25 seconds!',
+    targetTime: 25,
+    clueReward: 'CLUE #6: The final clue is hidden under the sun dial.',
   },
 };
