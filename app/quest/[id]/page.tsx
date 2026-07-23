@@ -9,6 +9,7 @@ import { QUEST_REGISTRY, QuestConfig } from '@/app/data/quests';
 import FlappyMinigame from '@/app/components/minigames/FlappyMinigame';
 import QuizMinigame from '@/app/components/minigames/QuizMinigame';
 import TiltMazeMinigame from '@/app/components/minigames/TiltMazeMinigame';
+import CannonMinigame from '@/app/components/minigames/CannonMinigame';
 
 export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -53,6 +54,9 @@ export default function QuestPage({ params }: { params: Promise<{ id: string }> 
 
       case 'tilt-maze':
         return <TiltMazeMinigame onWin={handleWin} />;
+
+      case 'cannon':
+        return <CannonMinigame targetScore={quest.targetScore} onWin={handleWin} />;
 
       case 'quiz':
         return (

@@ -1,4 +1,4 @@
-export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze';
+export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze' | 'cannon';
 
 export interface BaseQuest {
   id: string;
@@ -32,7 +32,12 @@ export interface TiltQuest extends BaseQuest {
   // Optional: add a grid size or time limit later if needed
 }
 
-export type QuestConfig = FlappyQuest | QuizQuest | TextQuest | TiltQuest;
+export interface CannonQuest extends BaseQuest {
+  type: 'cannon';
+  targetScore: number;
+}
+
+export type QuestConfig = FlappyQuest | QuizQuest | TextQuest | TiltQuest | CannonQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -73,5 +78,14 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     type: 'tilt-maze',
     instructions: 'Tilt your device to guide the energy sphere into the extraction portal!',
     clueReward: 'CLUE #4: The master key is hidden inside the solar array.',
+  },
+  'cannon-station': {
+    id: 'cannon-station',
+    title: 'Artillery Range',
+    locationName: 'Sports Field',
+    type: 'cannon',
+    instructions: 'Hold FIRE to charge your shot, tilt the barrel up and down, and hit 3 targets!',
+    targetScore: 3,
+    clueReward: 'CLUE #5: The treasure box combination starts with 7.',
   },
 };
