@@ -11,6 +11,7 @@ import QuizMinigame from '@/app/components/minigames/QuizMinigame';
 import TiltMazeMinigame from '@/app/components/minigames/TiltMazeMinigame';
 import CannonMinigame from '@/app/components/minigames/CannonMinigame';
 import HiveDefenderMinigame from '@/app/components/minigames/HiveDefender';
+import AsteroidShooterMinigame from '@/app/components/minigames/AsteroidShooterMinigame';
 
 export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -61,6 +62,9 @@ export default function QuestPage({ params }: { params: Promise<{ id: string }> 
 
       case 'hive':
         return <HiveDefenderMinigame targetTime={quest.targetTime} onWin={handleWin} />;
+
+      case 'asteroid':
+        return <AsteroidShooterMinigame targetScore={quest.targetScore} onWin={handleWin} />;
 
       case 'quiz':
         return (

@@ -1,4 +1,4 @@
-export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze' | 'cannon' | 'hive';
+export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze' | 'cannon' | 'hive' | 'asteroid';
 
 export interface BaseQuest {
   id: string;
@@ -42,7 +42,18 @@ export interface HiveQuest extends BaseQuest {
   targetTime: number;
 }
 
-export type QuestConfig = FlappyQuest | QuizQuest | TextQuest | TiltQuest | CannonQuest | HiveQuest;
+export interface AsteroidQuest extends BaseQuest {
+  type: 'asteroid';
+  targetScore: number;
+}
+
+export type QuestConfig = FlappyQuest 
+| QuizQuest 
+| TextQuest 
+| TiltQuest 
+| CannonQuest 
+| HiveQuest
+| AsteroidQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -101,5 +112,14 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     instructions: 'Rotate the shield to protect the central hive from incoming bees for 25 seconds!',
     targetTime: 25,
     clueReward: 'CLUE #6: The final clue is hidden under the sun dial.',
+  },
+  'asteroid-station': {
+    id: 'asteroid-station',
+    title: 'Deep Space Patrol',
+    locationName: 'Observatory Hill',
+    type: 'asteroid',
+    instructions: 'Use the left and right buttons to steer your starship and destroy 10 asteroids!',
+    targetScore: 10,
+    clueReward: 'CLUE #7: The final vault password is "NEBULA-42".',
   },
 };
