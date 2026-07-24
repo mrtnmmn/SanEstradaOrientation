@@ -6,7 +6,8 @@ export type QuestType = 'flappy'
 | 'cannon' 
 | 'hive' 
 | 'asteroid'
-| 'bounce-can';
+| 'bounce-can'
+| 'tiles';
 
 export interface BaseQuest {
   id: string;
@@ -60,6 +61,11 @@ export interface CanBounceQuest extends BaseQuest {
   targetTime: number;
 }
 
+export interface TilesQuest extends BaseQuest {
+  type: 'tiles';
+  targetScore: number;
+}
+
 export type QuestConfig = FlappyQuest 
 | QuizQuest 
 | TextQuest 
@@ -67,7 +73,8 @@ export type QuestConfig = FlappyQuest
 | CannonQuest 
 | HiveQuest
 | AsteroidQuest
-| CanBounceQuest;
+| CanBounceQuest
+| TilesQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -144,5 +151,14 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     instructions: 'Tap falling cans to shoot them upward and keep them airborne for 30 seconds!',
     targetTime: 30,
     clueReward: 'CLUE #8: The secret emblem is located under the grand arches.',
+  },
+  'tiles-station': {
+    id: 'tiles-station',
+    title: 'Rhythm Reaction',
+    locationName: 'Music Department',
+    type: 'tiles',
+    instructions: 'Tap 20 falling tiles in rhythm as they reach the target line at the bottom!',
+    targetScore: 20,
+    clueReward: 'CLUE #9: The secret code for the lock box is "HARMONY-88".',
   },
 };
