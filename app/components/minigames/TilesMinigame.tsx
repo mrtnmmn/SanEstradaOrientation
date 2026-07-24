@@ -44,7 +44,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
 
   // Preload Audio on Component Mount
   useEffect(() => {
-    const audio = new Audio('/audio/background-beat.mp3');
+    const audio = new Audio('/audio/tilesAudio.mp3');
     audio.loop = true; // Loop the music while playing
     audio.volume = 0.5; // Set volume to 50%
     audioRef.current = audio;
