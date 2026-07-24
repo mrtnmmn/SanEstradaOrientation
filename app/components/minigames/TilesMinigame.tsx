@@ -5,8 +5,8 @@ import React, { useEffect, useRef, useState } from 'react';
 
 interface Tile {
   id: number;
-  lane: number; // 0, 1, 2, or 3
-  y: number; // 0 to 1 (normalized height position)
+  lane: number;
+  y: number;
   hit: boolean;
   missed: boolean;
 }
@@ -35,8 +35,8 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     nextTileId: 1,
     lastFrameTime: 0,
     spawnTimer: 0,
-    spawnInterval: 0.6, // seconds between tiles
-    fallSpeed: 0.55, // screen percentage per second
+    spawnInterval: 0.6,
+    fallSpeed: 0.55,
   });
 
   const startGame = () => {
@@ -62,56 +62,46 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     gameEngine.current.tiles.push({
       id: gameEngine.current.nextTileId++,
       lane,
-      y: -0.2, // Start above screen
+      y: -0.2,
       hit: false,
       missed: false,
     });
   };
 
-  // Handle Input (Touch / Click)
-  const handleTap = (clientX: number, clientY: number) => {
+  const handleTapCoordinates = (clientX: number, clientY: number) => {
     const engine = gameEngine.current;
     if (engine.status !== 'PLAYING') return;
-  
+
     const canvas = canvasRef.current;
     if (!canvas) return;
-  
-    // 1. Get the exact bounding box of the canvas on screen
+
     const rect = canvas.getBoundingClientRect();
-  
-    // 2. Calculate scale factors (internal size vs displayed CSS size)
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
-  
-    // 3. Convert screen tap coordinates to internal canvas coordinates
+
     const canvasX = (clientX - rect.left) * scaleX;
     const canvasY = (clientY - rect.top) * scaleY;
-  
-    // 4. Determine column (Lane 0, 1, 2, or 3)
+
     const laneWidth = canvas.width / 4;
     const tappedLane = Math.floor(canvasX / laneWidth);
-  
+
     if (tappedLane < 0 || tappedLane > 3) return;
-  
-    // 5. Convert Tap Y to normalized height (0.0 top to 1.0 bottom)
+
     const normalizedTapY = canvasY / canvas.height;
-  
-    // Expanded hit zone for mobile touch targets (between 60% and 100% of height)
-    const hitZoneMin = 0.55; 
+    const hitZoneMin = 0.55;
     const hitZoneMax = 1.05;
-  
+
     let tileHit = false;
-  
+
     for (const tile of engine.tiles) {
       if (tile.lane === tappedLane && !tile.hit && !tile.missed) {
-        // Check if the tile's current position overlaps with the target zone
         if (tile.y >= hitZoneMin && tile.y <= hitZoneMax) {
           tile.hit = true;
           tileHit = true;
-      
+
           engine.score += 1;
           setScore(engine.score);
-      
+
           if (engine.score >= targetScore) {
             engine.status = 'WIN';
             setGameState('WIN');
@@ -122,11 +112,10 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       }
     }
 
-    // Register miss if tapped empty space in the lower hit zone
     if (!tileHit && normalizedTapY >= hitZoneMin) {
       engine.misses += 1;
       setMisses(engine.misses);
-  
+
       if (engine.misses >= maxMisses) {
         engine.status = 'GAMEOVER';
         setGameState('GAMEOVER');
@@ -134,6 +123,36 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     }
   };
 
+  // --- NATIVE TOUCH & MOUSE LISTENER SETUP ---
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    // Native Touch Handler with { passive: false } to force control over touch
+    const handleTouchStart = (e: TouchEvent) => {
+      e.preventDefault(); // Stop mobile viewport scrolling completely
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const touch = e.changedTouches[i];
+        handleTapCoordinates(touch.clientX, touch.clientY);
+      }
+    };
+
+    // Desktop Mouse Fallback
+    const handleMouseDown = (e: MouseEvent) => {
+      handleTapCoordinates(e.clientX, e.clientY);
+    };
+
+    // Attach native non-passive listeners
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+    canvas.addEventListener('mousedown', handleMouseDown);
+
+    return () => {
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('mousedown', handleMouseDown);
+    };
+  }, []);
+
+  // --- GAME LOOP ---
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -144,23 +163,19 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       const engine = gameEngine.current;
       if (engine.status !== 'PLAYING') return;
 
-      // Spawning
       engine.spawnTimer += dt;
       if (engine.spawnTimer >= engine.spawnInterval) {
         spawnTile();
         engine.spawnTimer = 0;
-        // Slowly increase difficulty
         engine.spawnInterval = Math.max(0.35, engine.spawnInterval * 0.99);
         engine.fallSpeed = Math.min(0.85, engine.fallSpeed * 1.01);
       }
 
-      // Update Tile Positions
       for (const tile of engine.tiles) {
         if (!tile.hit) {
           tile.y += engine.fallSpeed * dt;
         }
 
-        // Check if tile fell off bottom
         if (tile.y > 1.05 && !tile.hit && !tile.missed) {
           tile.missed = true;
           engine.misses += 1;
@@ -174,7 +189,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         }
       }
 
-      // Remove off-screen / hit tiles
       engine.tiles = engine.tiles.filter((t) => t.y <= 1.1 && !t.hit);
     };
 
@@ -184,11 +198,9 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       const h = canvas.height;
       const laneW = w / 4;
 
-      // Background
-      ctx.fillStyle = '#09090b'; // dark zinc
+      ctx.fillStyle = '#09090b';
       ctx.fillRect(0, 0, w, h);
 
-      // Lane Dividers
       ctx.strokeStyle = '#27272a';
       ctx.lineWidth = 2;
       for (let i = 1; i < 4; i++) {
@@ -198,9 +210,8 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         ctx.stroke();
       }
 
-      // Target Hit Zone (Bottom Bar)
-      const targetY = h * 0.8;
-      const targetH = h * 0.15;
+      const targetY = h * 0.75;
+      const targetH = h * 0.2;
       ctx.fillStyle = 'rgba(39, 39, 42, 0.5)';
       ctx.fillRect(0, targetY, w, targetH);
 
@@ -208,7 +219,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       ctx.lineWidth = 3;
       ctx.strokeRect(0, targetY, w, targetH);
 
-      // Render Falling Tiles
       const tileH = h * 0.12;
       for (const tile of engine.tiles) {
         if (tile.hit) continue;
@@ -216,10 +226,9 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         const tileX = tile.lane * laneW;
         const tileYPx = tile.y * h;
 
-        ctx.fillStyle = tile.missed ? '#ef4444' : '#f4f4f5'; // Red if missed, white if active
+        ctx.fillStyle = tile.missed ? '#ef4444' : '#f4f4f5';
         ctx.fillRect(tileX + 4, tileYPx, laneW - 8, tileH);
 
-        // Tile inner shadow/border
         ctx.strokeStyle = tile.missed ? '#991b1b' : '#e4e4e7';
         ctx.lineWidth = 2;
         ctx.strokeRect(tileX + 4, tileYPx, laneW - 8, tileH);
@@ -239,7 +248,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       requestRef.current = requestAnimationFrame(loop);
     };
 
-    // Auto-fit canvas to container
     if (containerRef.current) {
       canvas.width = containerRef.current.clientWidth;
       canvas.height = containerRef.current.clientHeight;
@@ -255,25 +263,14 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
   return (
     <div
       ref={containerRef}
-      className="relative w-full max-w-[320px] aspect-[3/4] rounded-2xl overflow-hidden border-4 border-zinc-800 shadow-xl mx-auto touch-none select-none font-sans bg-zinc-950"
+      className="relative w-full max-w-[320px] aspect-[3/4] rounded-2xl overflow-hidden border-4 border-zinc-800 shadow-xl mx-auto select-none font-sans bg-zinc-950"
+      style={{ touchAction: 'none' }}
     >
-      <canvas
-        ref={canvasRef}
-        className="block w-full h-full touch-none cursor-pointer"
-        onTouchStart={(e) => {
-          e.preventDefault(); 
-          const touch = e.changedTouches[0];
-          if (touch) {
-            handleTap(touch.clientX, touch.clientY);
-          }
-        }}
-        onMouseDown={(e) => {
-          handleTap(e.clientX, e.clientY);
-        }}
-      />
+      {/* CANVAS ELEMENT */}
+      <canvas ref={canvasRef} className="block w-full h-full cursor-pointer" />
 
-      {/* HUD Bar */}
-      <div className="absolute top-3 left-3 right-3 flex justify-between text-xs font-bold pointer-events-none drop-shadow">
+      {/* HUD Bar (pointer-events-none lets touches pass straight to canvas) */}
+      <div className="absolute top-3 left-3 right-3 flex justify-between text-xs font-bold pointer-events-none drop-shadow z-10">
         <span className="text-zinc-100 bg-zinc-900/90 px-3 py-1.5 rounded-full border border-zinc-800">
           Tiles: {score} / {targetScore}
         </span>
@@ -282,9 +279,9 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         </span>
       </div>
 
-      {/* Overlays */}
+      {/* OVERLAY SCREENS */}
       {gameState === 'START' && (
-        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-white pointer-events-auto">
+        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-white z-20">
           <h2 className="text-2xl font-black mb-1">BEAT DROP</h2>
           <p className="text-xs text-zinc-400 mb-6 max-w-[200px]">
             Tap the falling tiles when they reach the target line at the bottom! Hit {targetScore} tiles to win.
@@ -299,7 +296,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       )}
 
       {gameState === 'GAMEOVER' && (
-        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-white pointer-events-auto">
+        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-white z-20">
           <h2 className="text-2xl font-black text-red-500 mb-1">FAILED</h2>
           <p className="text-xs text-zinc-400 mb-6">Too many tiles missed!</p>
           <button
@@ -312,7 +309,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       )}
 
       {gameState === 'WIN' && (
-        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-white pointer-events-auto">
+        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center p-4 text-center text-white z-20">
           <h2 className="text-2xl font-black text-emerald-400 mb-1">QUEST CLEARED!</h2>
           <p className="text-xs text-zinc-300">You successfully tapped all target tiles!</p>
         </div>
