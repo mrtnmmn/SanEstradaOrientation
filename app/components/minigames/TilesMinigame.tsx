@@ -69,7 +69,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
   const redimensionar = useCallback(() => {
     if (!canvasRef.current || !containerRef.current) return;
     const canvas = canvasRef.current;
-    
+
     canvas.width = containerRef.current.clientWidth;
     canvas.height = containerRef.current.clientHeight;
 
@@ -130,10 +130,10 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     const { width, height, colWidth, tileHeight } = dims.current;
     const zonaGolpeY = height - tileHeight;
 
-    ctx.fillStyle = 'rgba(161, 161, 170, 0.1)';
+    ctx.fillStyle = 'rgba(161, 161, 170, 0.15)';
     ctx.fillRect(0, zonaGolpeY, width, tileHeight);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
     ctx.lineWidth = 2;
     for (let i = 0; i < NUM_COLS; i++) {
       ctx.strokeRect(i * colWidth + 2, zonaGolpeY + 2, colWidth - 4, tileHeight - 4);
@@ -190,23 +190,28 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     requestRef.current = requestAnimationFrame(loopJuego);
   }, [dibujarFondo, dibujarBotones, registrarFallo, terminarJuego]);
 
+  // Mobile & Desktop Touch Processing
   const procesarToque = (x: number, y: number) => {
     if (!gameData.current.juegoActivo) return;
 
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Convert viewport screen coordinates to local canvas pixel coordinates
     const rect = canvas.getBoundingClientRect();
-    const clientX = x - rect.left;
-    const clientY = y - rect.top;
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+
+    const canvasX = (x - rect.left) * scaleX;
+    const canvasY = (y - rect.top) * scaleY;
 
     const { height, colWidth, tileHeight } = dims.current;
     const zonaGolpeY = height - tileHeight;
 
-    if (clientY < zonaGolpeY - tileHeight * 0.5) return;
+    if (canvasY < zonaGolpeY - tileHeight * 0.5) return;
 
-    const colTocada = Math.floor(clientX / colWidth);
-    const toleranciaHit = tileHeight * 0.7;
+    const colTocada = Math.floor(canvasX / colWidth);
+    const toleranciaHit = tileHeight * 0.8;
     let tileEncontrado = false;
 
     for (let i = 0; i < gameData.current.tilesActivos.length; i++) {
@@ -280,8 +285,9 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     >
       <canvas
         ref={canvasRef}
-        className="block w-full h-full"
+        className="block w-full h-full touch-none"
         onTouchStart={(e) => {
+          e.preventDefault(); // Prevents mobile browser scrolling & tap delay
           for (let i = 0; i < e.changedTouches.length; i++) {
             procesarToque(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
           }
