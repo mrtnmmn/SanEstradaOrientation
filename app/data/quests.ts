@@ -7,7 +7,8 @@ export type QuestType = 'flappy'
 | 'hive' 
 | 'asteroid'
 | 'bounce-can'
-| 'tiles';
+| 'tiles'
+| 'barrel';
 
 export interface BaseQuest {
   id: string;
@@ -66,6 +67,12 @@ export interface TilesQuest extends BaseQuest {
   targetScore: number;
 }
 
+export interface BarrelQuest extends BaseQuest {
+  type: 'barrel';
+  targetScore: number;
+  maxShots: number;
+}
+
 export type QuestConfig = FlappyQuest 
 | QuizQuest 
 | TextQuest 
@@ -74,7 +81,8 @@ export type QuestConfig = FlappyQuest
 | HiveQuest
 | AsteroidQuest
 | CanBounceQuest
-| TilesQuest;
+| TilesQuest
+| BarrelQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -160,5 +168,15 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     instructions: 'Tap 20 falling tiles in rhythm as they reach the target line at the bottom!',
     targetScore: 100,
     clueReward: 'CLUE #9: The secret code for the lock box is "HARMONY-88".',
+  },
+  'barrel-station': {
+    id: 'barrel-station',
+    title: 'Barrel Hoops',
+    locationName: 'Sports Complex',
+    type: 'barrel',
+    instructions: 'Tap the barrel to kick it into the moving hoop. Score 3 baskets within 10 shots!',
+    targetScore: 3,
+    maxShots: 10,
+    clueReward: 'CLUE #10: Look under the bleachers for the final keyhole.',
   },
 };
