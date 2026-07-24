@@ -39,7 +39,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     nextTileId: 1,
     lastFrameTime: 0,
     spawnTimer: 0,
-    fallSpeed: 1.2,
+    fallSpeed: 0.9,
   });
 
   // Preload Audio on Component Mount
@@ -73,7 +73,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       nextTileId: 1,
       lastFrameTime: performance.now(),
       spawnTimer: 0,
-      fallSpeed: 0.5,
+      fallSpeed: 0.9,
     };
 
     setScore(0);
