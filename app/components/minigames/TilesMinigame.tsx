@@ -48,7 +48,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       nextTileId: 1,
       lastFrameTime: performance.now(),
       spawnTimer: 0,
-      fallSpeed: 0.5,
+      fallSpeed: 0.65,
     };
 
     setScore(0);
