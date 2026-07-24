@@ -1,3 +1,4 @@
+// app/components/TiltMazeMinigame.tsx
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
@@ -10,23 +11,27 @@ export default function TiltMazeMinigame({ onWin }: TiltMazeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [gameStarted, setGameStarted] = useState(false);
+  const [showFellNotice, setShowFellNotice] = useState(false);
 
-  // Sensor state refs to avoid state lock in physics loop
   const tiltRef = useRef({ x: 0, y: 0 });
 
-  // Simple Maze Layout (1 = Wall, 0 = Path, 2 = Goal)
+  // Complex 11x11 Maze Grid Layout
+  // 0 = Path, 1 = Wall, 2 = Goal (Green), 3 = Hole (Black hazard)
   const maze = [
-    [1, 1, 1, 1, 1, 1, 1],
-    [1, 0, 0, 0, 1, 2, 1],
-    [1, 1, 1, 0, 1, 0, 1],
-    [1, 0, 0, 0, 0, 0, 1],
-    [1, 0, 1, 1, 1, 0, 1],
-    [1, 0, 0, 0, 1, 0, 1],
-    [1, 1, 1, 1, 1, 1, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    [1, 0, 0, 0, 1, 0, 0, 0, 3, 2, 1],
+    [1, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1],
+    [1, 0, 1, 3, 0, 0, 0, 3, 1, 0, 1],
+    [1, 0, 1, 1, 1, 1, 0, 1, 1, 0, 1],
+    [1, 0, 0, 0, 3, 1, 0, 0, 0, 0, 1],
+    [1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1],
+    [1, 0, 0, 0, 0, 0, 3, 0, 1, 0, 1],
+    [1, 0, 1, 1, 1, 0, 1, 0, 1, 3, 1],
+    [1, 0, 0, 3, 1, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ];
 
   const requestTiltPermission = async () => {
-    // iOS 13+ requires explicit user permission trigger
     if (
       typeof DeviceOrientationEvent !== 'undefined' &&
       // @ts-expect-error - requestPermission is an iOS Safari-specific API
@@ -45,23 +50,18 @@ export default function TiltMazeMinigame({ onWin }: TiltMazeProps) {
         console.error(err);
       }
     } else {
-      // Non-iOS or older browsers allow it directly
       setPermissionGranted(true);
       setGameStarted(true);
     }
   };
 
-  // Listen to Orientation Sensor
   useEffect(() => {
     if (!permissionGranted) return;
 
     const handleOrientation = (e: DeviceOrientationEvent) => {
-      // gamma: left-to-right tilt [-90 to 90]
-      // beta: front-to-back tilt [-180 to 180] (Assuming holding phone at roughly 45 degree angle)
       const x = e.gamma || 0;
-      const y = (e.beta || 0) - 40; // Normalize for comfortable holding angle
+      const y = (e.beta || 0) - 40; // Normalize for ~40 deg holding angle
 
-      // Clamp values
       tiltRef.current = {
         x: Math.max(-30, Math.min(30, x)) / 10,
         y: Math.max(-30, Math.min(30, y)) / 10,
@@ -74,7 +74,6 @@ export default function TiltMazeMinigame({ onWin }: TiltMazeProps) {
     };
   }, [permissionGranted]);
 
-  // Main Physics & Canvas Loop
   useEffect(() => {
     if (!gameStarted) return;
 
@@ -84,30 +83,36 @@ export default function TiltMazeMinigame({ onWin }: TiltMazeProps) {
     if (!ctx) return;
 
     let animId: number;
-    const tileSize = 40;
+    const tileSize = 32;
 
-    // Ball physics variables
-    let ballX = 60; // Initial start in cell (1,1)
-    let ballY = 60;
+    // Ball initial start position at grid cell (1, 1)
+    let ballX = 48; // tileSize * 1.5
+    let ballY = 48;
     let vx = 0;
     let vy = 0;
-    const radius = 10;
-    const friction = 0.94;
+    const radius = 8;
+    const friction = 0.93;
+
+    const resetBall = () => {
+      ballX = 48;
+      ballY = 48;
+      vx = 0;
+      vy = 0;
+      setShowFellNotice(true);
+      setTimeout(() => setShowFellNotice(false), 1200);
+    };
 
     const render = () => {
-      // Apply Tilt Forces
+      // Apply Forces & Friction
       vx += tiltRef.current.x * 0.15;
       vy += tiltRef.current.y * 0.15;
-
-      // Apply Friction
       vx *= friction;
       vy *= friction;
 
-      // Calculate Next Position
       const nextX = ballX + vx;
       const nextY = ballY + vy;
 
-      // Grid Wall Collisions
+      // Check Wall Collisions
       const checkCollision = (px: number, py: number) => {
         const gridX = Math.floor(px / tileSize);
         const gridY = Math.floor(py / tileSize);
@@ -131,44 +136,62 @@ export default function TiltMazeMinigame({ onWin }: TiltMazeProps) {
         vy = 0;
       }
 
-      // Check Goal Collision (Cell with value 2)
+      // Check Special Tiles (Goal or Hole)
       const currentCellX = Math.floor(ballX / tileSize);
       const currentCellY = Math.floor(ballY / tileSize);
+      const tileType = maze[currentCellY]?.[currentCellX];
 
-      if (maze[currentCellY]?.[currentCellX] === 2) {
+      if (tileType === 2) {
         onWin();
         return;
+      } else if (tileType === 3) {
+        // Player fell into a hole!
+        resetBall();
       }
 
-      // Render Clear Canvas
-      ctx.fillStyle = '#1e293b';
+      // Clear Canvas
+      ctx.fillStyle = '#0f172a'; // Deep slate background
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Render Maze
+      // Draw Grid
       for (let r = 0; r < maze.length; r++) {
         for (let c = 0; c < maze[r].length; c++) {
+          const x = c * tileSize;
+          const y = r * tileSize;
+
           if (maze[r][c] === 1) {
             // Wall
-            ctx.fillStyle = '#475569';
-            ctx.fillRect(c * tileSize, r * tileSize, tileSize, tileSize);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(x, y, tileSize, tileSize);
           } else if (maze[r][c] === 2) {
-            // Goal Hole
+            // Goal Portal
             ctx.fillStyle = '#10b981';
             ctx.beginPath();
-            ctx.arc(c * tileSize + tileSize / 2, r * tileSize + tileSize / 2, 14, 0, Math.PI * 2);
+            ctx.arc(x + tileSize / 2, y + tileSize / 2, 11, 0, Math.PI * 2);
             ctx.fill();
+          } else if (maze[r][c] === 3) {
+            // Hole Hazard
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(x + tileSize / 2, y + tileSize / 2, 11, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hole Rim
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
           }
         }
       }
 
-      // Render Rolling Ball
+      // Draw Rolling Ball
       ctx.fillStyle = '#38bdf8';
       ctx.shadowColor = '#0284c7';
       ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(ballX, ballY, radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0; // Reset shadow
+      ctx.shadowBlur = 0;
 
       animId = requestAnimationFrame(render);
     };
@@ -185,18 +208,25 @@ export default function TiltMazeMinigame({ onWin }: TiltMazeProps) {
       {!gameStarted ? (
         <div className="text-center p-4">
           <p className="text-sm text-slate-600 mb-4">
-            Tilt your phone physical left, right, forward, and backward to roll the ball to the green goal!
+            Tilt your phone to navigate the ball to the green portal. Watch out for red pitfall holes!
           </p>
           <button
             onClick={requestTiltPermission}
-            className="bg-blue-600 text-white font-bold px-6 py-3 rounded-2xl text-sm shadow-md active:scale-95 transition-all"
+            className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-2xl text-sm shadow-md active:scale-95 transition-all"
           >
             🎮 Enable Motion Controls & Start
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl overflow-hidden border-4 border-slate-700 shadow-xl touch-none">
-          <canvas ref={canvasRef} width={280} height={280} className="block" />
+        <div className="relative rounded-2xl overflow-hidden border-4 border-slate-800 shadow-xl touch-none">
+          <canvas ref={canvasRef} width={352} height={352} className="block" />
+
+          {/* Fell in Hole Toast Notification */}
+          {showFellNotice && (
+            <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-red-400 font-black text-sm tracking-wider uppercase animate-pulse pointer-events-none">
+              ⚠️ Fell in Hole! Resetting...
+            </div>
+          )}
         </div>
       )}
     </div>
