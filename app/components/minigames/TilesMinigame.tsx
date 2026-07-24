@@ -21,12 +21,15 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const requestRef = useRef<number | undefined>(undefined);
 
+  // Audio Reference
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
   const [score, setScore] = useState(0);
   const [misses, setMisses] = useState(0);
   const [gameState, setGameState] = useState<'START' | 'PLAYING' | 'GAMEOVER' | 'WIN'>('START');
 
   const maxMisses = 5;
-  const TILE_HEIGHT_RATIO = 0.2; // Each tile takes up 20% of screen height
+  const TILE_HEIGHT_RATIO = 0.2;
 
   const gameEngine = useRef({
     status: 'START' as 'START' | 'PLAYING' | 'GAMEOVER' | 'WIN',
@@ -36,10 +39,32 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     nextTileId: 1,
     lastFrameTime: 0,
     spawnTimer: 0,
-    fallSpeed: 0.5, // 50% of screen height per second
+    fallSpeed: 0.5,
   });
 
+  // Preload Audio on Component Mount
+  useEffect(() => {
+    const audio = new Audio('/audio/background-beat.mp3');
+    audio.loop = true; // Loop the music while playing
+    audio.volume = 0.5; // Set volume to 50%
+    audioRef.current = audio;
+
+    return () => {
+      // Pause and cleanup audio when leaving the component
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+    };
+  }, []);
+
   const startGame = () => {
+    // 🔊 UNLOCK & PLAY AUDIO (Triggered by user interaction button click)
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch((err) => console.log('Audio autoplay blocked:', err));
+    }
+
     gameEngine.current = {
       status: 'PLAYING',
       score: 0,
@@ -48,7 +73,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       nextTileId: 1,
       lastFrameTime: performance.now(),
       spawnTimer: 0,
-      fallSpeed: 0.9,
+      fallSpeed: 0.5,
     };
 
     setScore(0);
@@ -56,12 +81,18 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     setGameState('PLAYING');
   };
 
+  const stopAudio = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+    }
+  };
+
   const spawnTile = () => {
     const lane = Math.floor(Math.random() * 4);
     gameEngine.current.tiles.push({
       id: gameEngine.current.nextTileId++,
       lane,
-      y: -TILE_HEIGHT_RATIO, // Spawn right above the top boundary
+      y: -TILE_HEIGHT_RATIO,
       hit: false,
       missed: false,
     });
@@ -104,6 +135,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
           if (engine.score >= targetScore) {
             engine.status = 'WIN';
             setGameState('WIN');
+            stopAudio(); // Stop music on win
             onWin();
           }
           break;
@@ -118,11 +150,11 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       if (engine.misses >= maxMisses) {
         engine.status = 'GAMEOVER';
         setGameState('GAMEOVER');
+        stopAudio(); // Stop music on game over
       }
     }
   };
 
-  // --- Native Non-Passive Touch Handling ---
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -148,7 +180,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
     };
   }, []);
 
-  // --- Game Loop ---
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -159,7 +190,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       const engine = gameEngine.current;
       if (engine.status !== 'PLAYING') return;
 
-      // Spawn next tile continuously based on speed & tile height (No gap)
       const spawnInterval = TILE_HEIGHT_RATIO / engine.fallSpeed;
 
       engine.spawnTimer += dt;
@@ -181,6 +211,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
           if (engine.misses >= maxMisses) {
             engine.status = 'GAMEOVER';
             setGameState('GAMEOVER');
+            stopAudio();
             return;
           }
         }
@@ -195,11 +226,9 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       const h = canvas.height;
       const laneW = w / 4;
 
-      // Background
       ctx.fillStyle = '#09090b';
       ctx.fillRect(0, 0, w, h);
 
-      // Lane Lines
       ctx.strokeStyle = '#27272a';
       ctx.lineWidth = 2;
       for (let i = 1; i < 4; i++) {
@@ -209,7 +238,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         ctx.stroke();
       }
 
-      // Hit Target Zone
       const targetY = h * 0.75;
       const targetH = h * 0.2;
       ctx.fillStyle = 'rgba(39, 39, 42, 0.5)';
@@ -219,7 +247,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
       ctx.lineWidth = 3;
       ctx.strokeRect(0, targetY, w, targetH);
 
-      // Render Continuous Tiles
       const tileH = h * TILE_HEIGHT_RATIO;
       for (const tile of engine.tiles) {
         if (tile.hit) continue;
@@ -228,7 +255,6 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         const tileYPx = tile.y * h;
 
         ctx.fillStyle = tile.missed ? '#ef4444' : '#f4f4f5';
-        // Fill tile flush against edges (no vertical gap)
         ctx.fillRect(tileX + 2, tileYPx, laneW - 4, tileH);
 
         ctx.strokeStyle = tile.missed ? '#991b1b' : '#d4d4d8';
@@ -291,7 +317,7 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
             onClick={startGame}
             className="px-6 py-2.5 bg-zinc-100 text-zinc-900 font-extrabold rounded-full text-xs uppercase shadow-md active:scale-95 transition-all"
           >
-            Start Game
+            Start Game 🎵
           </button>
         </div>
       )}
