@@ -72,56 +72,61 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
   const handleTap = (clientX: number, clientY: number) => {
     const engine = gameEngine.current;
     if (engine.status !== 'PLAYING') return;
-
+  
     const canvas = canvasRef.current;
     if (!canvas) return;
-
+  
+    // 1. Get the exact bounding box of the canvas on screen
     const rect = canvas.getBoundingClientRect();
-    const tapX = clientX - rect.left;
-    const tapY = clientY - rect.top;
-
-    // Determine which column was tapped (0 to 3)
-    const laneWidth = rect.width / 4;
-    const tappedLane = Math.floor(tapX / laneWidth);
-
+  
+    // 2. Calculate scale factors (internal size vs displayed CSS size)
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+  
+    // 3. Convert screen tap coordinates to internal canvas coordinates
+    const canvasX = (clientX - rect.left) * scaleX;
+    const canvasY = (clientY - rect.top) * scaleY;
+  
+    // 4. Determine column (Lane 0, 1, 2, or 3)
+    const laneWidth = canvas.width / 4;
+    const tappedLane = Math.floor(canvasX / laneWidth);
+  
     if (tappedLane < 0 || tappedLane > 3) return;
-
-    // Convert tap Y to normalized height (0.0 to 1.0)
-    const normalizedY = tapY / rect.height;
-
-    // Target Hit Zone is near the bottom (0.75 to 0.98)
-    const hitZoneMin = 0.65;
-    const hitZoneMax = 1.0;
-
+  
+    // 5. Convert Tap Y to normalized height (0.0 top to 1.0 bottom)
+    const normalizedTapY = canvasY / canvas.height;
+  
+    // Expanded hit zone for mobile touch targets (between 60% and 100% of height)
+    const hitZoneMin = 0.55; 
+    const hitZoneMax = 1.05;
+  
     let tileHit = false;
-
+  
     for (const tile of engine.tiles) {
       if (tile.lane === tappedLane && !tile.hit && !tile.missed) {
-        // Check if tile is within hit zone range
+        // Check if the tile's current position overlaps with the target zone
         if (tile.y >= hitZoneMin && tile.y <= hitZoneMax) {
           tile.hit = true;
           tileHit = true;
-
+      
           engine.score += 1;
           setScore(engine.score);
-
-          // Check Win Condition
+      
           if (engine.score >= targetScore) {
             engine.status = 'WIN';
             setGameState('WIN');
             onWin();
-            return;
           }
           break;
         }
       }
     }
 
-    // Tap registered in empty space / miss
-    if (!tileHit && normalizedY >= hitZoneMin) {
+    // Register miss if tapped empty space in the lower hit zone
+    if (!tileHit && normalizedTapY >= hitZoneMin) {
       engine.misses += 1;
       setMisses(engine.misses);
-
+  
       if (engine.misses >= maxMisses) {
         engine.status = 'GAMEOVER';
         setGameState('GAMEOVER');
@@ -256,9 +261,10 @@ export default function TilesMinigame({ targetScore = 20, onWin }: TilesMinigame
         ref={canvasRef}
         className="block w-full h-full touch-none cursor-pointer"
         onTouchStart={(e) => {
-          e.preventDefault();
-          for (let i = 0; i < e.changedTouches.length; i++) {
-            handleTap(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+          e.preventDefault(); 
+          const touch = e.changedTouches[0];
+          if (touch) {
+            handleTap(touch.clientX, touch.clientY);
           }
         }}
         onMouseDown={(e) => {
