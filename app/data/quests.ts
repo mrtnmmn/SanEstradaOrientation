@@ -158,7 +158,7 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     locationName: 'Music Department',
     type: 'tiles',
     instructions: 'Tap 20 falling tiles in rhythm as they reach the target line at the bottom!',
-    targetScore: 60,
+    targetScore: 100,
     clueReward: 'CLUE #9: The secret code for the lock box is "HARMONY-88".',
   },
 };
