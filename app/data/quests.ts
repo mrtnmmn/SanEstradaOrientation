@@ -1,4 +1,12 @@
-export type QuestType = 'flappy' | 'quiz' | 'pattern' | 'text-answer' | 'tilt-maze' | 'cannon' | 'hive' | 'asteroid';
+export type QuestType = 'flappy' 
+| 'quiz' 
+| 'pattern' 
+| 'text-answer' 
+| 'tilt-maze' 
+| 'cannon' 
+| 'hive' 
+| 'asteroid'
+| 'bounce-can';
 
 export interface BaseQuest {
   id: string;
@@ -47,13 +55,19 @@ export interface AsteroidQuest extends BaseQuest {
   targetScore: number;
 }
 
+export interface CanBounceQuest extends BaseQuest {
+  type: 'bounce-can';
+  targetTime: number;
+}
+
 export type QuestConfig = FlappyQuest 
 | QuizQuest 
 | TextQuest 
 | TiltQuest 
 | CannonQuest 
 | HiveQuest
-| AsteroidQuest;
+| AsteroidQuest
+| CanBounceQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -121,5 +135,14 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     instructions: 'Use the left and right buttons to steer your starship and destroy 10 asteroids!',
     targetScore: 10,
     clueReward: 'CLUE #7: The final vault password is "NEBULA-42".',
+  },
+  'can-station': {
+    id: 'can-station',
+    title: 'Recycling Rampage',
+    locationName: 'Student Union Plaza',
+    type: 'bounce-can',
+    instructions: 'Tap falling cans to shoot them upward and keep them airborne for 30 seconds!',
+    targetTime: 30,
+    clueReward: 'CLUE #8: The secret emblem is located under the grand arches.',
   },
 };
