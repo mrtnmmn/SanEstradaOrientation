@@ -7,9 +7,6 @@ interface Ship {
   x: number;
   y: number;
   radius: number;
-  speed: number;
-  isMovingLeft: boolean;
-  isMovingRight: boolean;
   lastShotTime: number;
   shootInterval: number;
 }
@@ -38,8 +35,6 @@ interface AsteroidShooterProps {
 
 export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: AsteroidShooterProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  // Explicit initial value for React 19+ strict typings
   const requestRef = useRef<number | undefined>(undefined);
 
   const [score, setScore] = useState(0);
@@ -58,19 +53,19 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
     lastSpawnTime: 0,
     ship: {
       x: 200,
-      y: 560,
-      radius: 15,
-      speed: 3.5,
-      isMovingLeft: false,
-      isMovingRight: false,
+      y: 520,
+      radius: 18,
       lastShotTime: 0,
-      shootInterval: 400,
+      shootInterval: 350,
     } as Ship,
     bullets: [] as Bullet[],
     asteroids: [] as Asteroid[],
   });
 
   const resetGame = () => {
+    const canvas = canvasRef.current;
+    const initialX = canvas ? canvas.width / 2 : 200;
+
     gameState.current = {
       isGameOver: false,
       isGameWon: false,
@@ -82,14 +77,11 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
       asteroidBaseSpeed: 0.5,
       lastSpawnTime: 0,
       ship: {
-        x: 200,
-        y: 560,
-        radius: 15,
-        speed: 3.5,
-        isMovingLeft: false,
-        isMovingRight: false,
+        x: initialX,
+        y: 520,
+        radius: 18,
         lastShotTime: 0,
-        shootInterval: 400,
+        shootInterval: 350,
       },
       bullets: [],
       asteroids: [],
@@ -99,6 +91,63 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
     setGameStateStatus('PLAYING');
   };
 
+  // Helper function to update ship position based on drag coordinates
+  const handleDrag = (clientX: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas || gameState.current.isGameOver || gameState.current.isGameWon) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const canvasX = (clientX - rect.left) * scaleX;
+
+    // Clamp ship position within canvas boundaries
+    const { ship } = gameState.current;
+    ship.x = Math.max(ship.radius, Math.min(canvas.width - ship.radius, canvasX));
+  };
+
+  // Attach native drag/touch listeners
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const handleTouchMove = (e: TouchEvent) => {
+      e.preventDefault(); // Stop mobile browser scrolling while dragging
+      if (e.touches.length > 0) {
+        handleDrag(e.touches[0].clientX);
+      }
+    };
+
+    const handleTouchStart = (e: TouchEvent) => {
+      e.preventDefault();
+      if (e.touches.length > 0) {
+        handleDrag(e.touches[0].clientX);
+      }
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (e.buttons === 1) { // Left-click drag
+        handleDrag(e.clientX);
+      }
+    };
+
+    const handleMouseDown = (e: MouseEvent) => {
+      handleDrag(e.clientX);
+    };
+
+    canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+    canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+    canvas.addEventListener('mousedown', handleMouseDown);
+    canvas.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      canvas.removeEventListener('touchstart', handleTouchStart);
+      canvas.removeEventListener('touchmove', handleTouchMove);
+      canvas.removeEventListener('mousedown', handleMouseDown);
+      canvas.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, []);
+
+  // Main Game Loop
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -113,8 +162,7 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
     ) => {
       const dx = obj1.x - obj2.x;
       const dy = obj1.y - obj2.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      return distance < obj1.radius + obj2.radius;
+      return Math.sqrt(dx * dx + dy * dy) < obj1.radius + obj2.radius;
     };
 
     const resolveAsteroidCollisions = () => {
@@ -174,10 +222,7 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
         state.lastDifficultyIncrease = elapsedTime;
       }
 
-      if (state.ship.isMovingLeft) state.ship.x -= state.ship.speed;
-      if (state.ship.isMovingRight) state.ship.x += state.ship.speed;
-      state.ship.x = Math.max(state.ship.radius, Math.min(canvas.width - state.ship.radius, state.ship.x));
-
+      // Auto-Shooting Bullets
       if (timestamp - state.ship.lastShotTime > state.ship.shootInterval) {
         state.bullets.push({
           x: state.ship.x,
@@ -191,9 +236,10 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
       state.bullets.forEach((b) => (b.y -= b.speed));
       state.bullets = state.bullets.filter((b) => b.y > -20);
 
+      // Spawning Asteroids
       if (timestamp - state.lastSpawnTime > state.spawnInterval) {
         state.asteroids.push({
-          x: canvas.width / 2,
+          x: Math.random() * (canvas.width - 60) + 30,
           y: -30,
           radius: 20,
           vx: (Math.random() - 0.5) * 2,
@@ -215,6 +261,7 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
         (a) => a.y - a.radius < canvas.height + 50 && a.x + a.radius > -50 && a.x - a.radius < canvas.width + 50
       );
 
+      // Bullet & Asteroid Collision
       for (let i = state.bullets.length - 1; i >= 0; i--) {
         for (let j = state.asteroids.length - 1; j >= 0; j--) {
           const b = state.bullets[i];
@@ -250,7 +297,7 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
                 if (state.score >= targetScore) {
                   state.isGameWon = true;
                   setGameStateStatus('WIN');
-                  onWin(); // Trigger quest completion callback!
+                  onWin();
                 }
               }
             } else {
@@ -262,6 +309,7 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
         }
       }
 
+      // Ship & Asteroid Collision Check
       for (const a of state.asteroids) {
         if (checkCollision(state.ship, a)) {
           state.isGameOver = true;
@@ -272,6 +320,10 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
 
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Drag Instruction Bar at Bottom
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
 
       // Draw Ship
       ctx.fillStyle = '#00e5ff';
@@ -321,53 +373,34 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
 
     requestRef.current = requestAnimationFrame(gameLoop);
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') state.ship.isMovingLeft = true;
-      if (e.key === 'ArrowRight') state.ship.isMovingRight = true;
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') state.ship.isMovingLeft = false;
-      if (e.key === 'ArrowRight') state.ship.isMovingRight = false;
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
     };
   }, [gameStateStatus, onWin, targetScore]);
-
-  const handleLeftDown = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    gameState.current.ship.isMovingLeft = true;
-  };
-  const handleLeftUp = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    gameState.current.ship.isMovingLeft = false;
-  };
-  const handleRightDown = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    gameState.current.ship.isMovingRight = true;
-  };
-  const handleRightUp = (e: React.SyntheticEvent) => {
-    e.preventDefault();
-    gameState.current.ship.isMovingRight = false;
-  };
 
   return (
     <div className="w-full flex flex-col items-center justify-center touch-none select-none">
       <div className="relative w-full max-w-[320px] flex flex-col items-center">
         {/* Canvas Screen */}
         <div className="relative w-full rounded-2xl overflow-hidden border-4 border-slate-800 shadow-lg bg-[#050510]">
-          <canvas ref={canvasRef} width={400} height={600} className="w-full aspect-[2/3] block" />
+          <canvas
+            ref={canvasRef}
+            width={400}
+            height={600}
+            className="w-full aspect-[2/3] block cursor-pointer"
+          />
 
           {/* HUD Overlay */}
           <div className="absolute top-2 left-2 right-2 flex justify-between text-xs font-bold text-cyan-400 bg-slate-900/80 px-3 py-1.5 rounded-full border border-cyan-500/30">
             <span>Score: {score} / {targetScore}</span>
             <span>Time: {time}s</span>
+          </div>
+
+          {/* Bottom Hint */}
+          <div className="absolute bottom-2 left-0 right-0 text-center pointer-events-none">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-900/60 px-3 py-1 rounded-full">
+              👆 Drag finger to move ship
+            </span>
           </div>
 
           {/* Center Overlay Screen */}
@@ -389,30 +422,6 @@ export default function AsteroidShooterMinigame({ targetScore = 10, onWin }: Ast
               )}
             </div>
           )}
-        </div>
-
-        {/* Touch Controls */}
-        <div className="grid grid-cols-2 gap-3 w-full mt-3">
-          <button
-            onMouseDown={handleLeftDown}
-            onMouseUp={handleLeftUp}
-            onMouseLeave={handleLeftUp}
-            onTouchStart={handleLeftDown}
-            onTouchEnd={handleLeftUp}
-            className="py-3 bg-slate-800 active:bg-slate-700 text-cyan-400 font-black rounded-xl text-xs border-2 border-slate-700 shadow-md transition-all active:scale-95"
-          >
-            ◀ LEFT
-          </button>
-          <button
-            onMouseDown={handleRightDown}
-            onMouseUp={handleRightUp}
-            onMouseLeave={handleRightUp}
-            onTouchStart={handleRightDown}
-            onTouchEnd={handleRightUp}
-            className="py-3 bg-slate-800 active:bg-slate-700 text-cyan-400 font-black rounded-xl text-xs border-2 border-slate-700 shadow-md transition-all active:scale-95"
-          >
-            RIGHT ▶
-          </button>
         </div>
       </div>
     </div>
