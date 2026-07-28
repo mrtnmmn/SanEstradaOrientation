@@ -117,7 +117,7 @@ export default function BouncingCansMinigame({ targetTime = 30, onWin }: Bouncin
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const gravity = 0.35;
+    const gravity = 0.2;
 
     const update = (dt: number) => {
       const state = gameState.current;
