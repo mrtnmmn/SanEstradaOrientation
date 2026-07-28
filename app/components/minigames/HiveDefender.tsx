@@ -110,7 +110,7 @@ export default function HiveDefenderMinigame({ targetTime = 30, onWin }: HiveDef
     window.addEventListener('keyup', handleKeyUp);
 
     const spawnBee = (state: typeof engineState.current, cvs: HTMLCanvasElement) => {
-      const difficultyLevel = Math.floor(state.time / 5);
+      const difficultyLevel = Math.floor(state.time / 8);
 
       if (levelDisplayRef.current) {
         levelDisplayRef.current.innerText = `Lvl ${difficultyLevel + 1}`;
