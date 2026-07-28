@@ -1,3 +1,4 @@
+// app/components/BouncingCansMinigame.tsx
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -43,8 +44,8 @@ export default function BouncingCansMinigame({ targetTime = 30, onWin }: Bouncin
       id: gameState.current.nextCanId++,
       x: Math.random() * (canvas.width - 60) + 30,
       y: 100,
-      vx: (Math.random() - 0.5) * 4,
-      vy: -5, // Initial upward pop when spawning
+      vx: (Math.random() - 0.5) * 3,
+      vy: -3, // Reduced initial pop to match lower gravity
       width: 32,
       height: 48,
       rotation: 0,
@@ -82,7 +83,6 @@ export default function BouncingCansMinigame({ targetTime = 30, onWin }: Bouncin
     let clientX = 0;
     let clientY = 0;
 
-    // Use 'touches' in e check safely with proper event type
     if ('touches' in e && e.touches.length > 0) {
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
@@ -103,9 +103,9 @@ export default function BouncingCansMinigame({ targetTime = 30, onWin }: Bouncin
         tapY >= can.y - can.height / 2 - tapPadding &&
         tapY <= can.y + can.height / 2 + tapPadding
       ) {
-        can.vy = -12;
-        can.vx += (can.x - tapX) * 0.15;
-        can.vRot = (Math.random() - 0.5) * 0.3;
+        can.vy = -8; // Reduced upward launch speed (from -12) to match lower gravity
+        can.vx += (can.x - tapX) * 0.12;
+        can.vRot = (Math.random() - 0.5) * 0.2;
         break;
       }
     }
@@ -117,7 +117,7 @@ export default function BouncingCansMinigame({ targetTime = 30, onWin }: Bouncin
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const gravity = 0.35;
+    const gravity = 0.18; // Reduced gravity for slower descent (from 0.35)
 
     const update = (dt: number) => {
       const state = gameState.current;
