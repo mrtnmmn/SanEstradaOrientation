@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 
 // --- Game Constants ---
 const HIVE_RADIUS = 30;
-const SHIELD_RADIUS = 50;
-const SHIELD_ARC = Math.PI / 2.5; // 72 degrees
+const SHIELD_RADIUS = 40;
+const SHIELD_ARC = Math.PI / 2; // 72 degrees
 const SHIELD_SPEED_RAD = Math.PI * 1.5;
 
 // --- Types ---
@@ -48,7 +48,7 @@ export default function HiveDefenderMinigame({ targetTime = 30, onWin }: HiveDef
     bees: [] as Bee[],
     plannedArrivals: [] as PlannedArrival[],
     baseSpawnRate: 1.5,
-    baseBeeSpeed: 100,
+    baseBeeSpeed: 130,
     spawnTimer: 0,
     spawnDistance: 500,
   });
@@ -110,7 +110,7 @@ export default function HiveDefenderMinigame({ targetTime = 30, onWin }: HiveDef
     window.addEventListener('keyup', handleKeyUp);
 
     const spawnBee = (state: typeof engineState.current, cvs: HTMLCanvasElement) => {
-      const difficultyLevel = Math.floor(state.time / 10);
+      const difficultyLevel = Math.floor(state.time / 5);
 
       if (levelDisplayRef.current) {
         levelDisplayRef.current.innerText = `Lvl ${difficultyLevel + 1}`;
