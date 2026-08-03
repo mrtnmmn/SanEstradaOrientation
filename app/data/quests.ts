@@ -8,7 +8,8 @@ export type QuestType = 'flappy'
 | 'asteroid'
 | 'bounce-can'
 | 'tiles'
-| 'barrel';
+| 'barrel'
+| 'tangram';
 
 export interface BaseQuest {
   id: string;
@@ -73,6 +74,10 @@ export interface BarrelQuest extends BaseQuest {
   maxShots: number;
 }
 
+export interface TangramQuest extends BaseQuest {
+  type: 'tangram';
+}
+
 export type QuestConfig = FlappyQuest 
 | QuizQuest 
 | TextQuest 
@@ -82,7 +87,8 @@ export type QuestConfig = FlappyQuest
 | AsteroidQuest
 | CanBounceQuest
 | TilesQuest
-| BarrelQuest;
+| BarrelQuest
+| TangramQuest;
 
 // Central Registry of all QR Code Destinations
 export const QUEST_REGISTRY: Record<string, QuestConfig> = {
@@ -178,5 +184,13 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     targetScore: 3,
     maxShots: 10,
     clueReward: 'CLUE #10: Look under the bleachers for the final keyhole.',
+  },
+  'tangram-station': {
+    id: 'tangram-station',
+    title: 'Tangram Master',
+    locationName: 'Architecture Lab',
+    type: 'tangram',
+    instructions: 'Tap pieces to rotate them and drag them into position to complete the shape silhouette!',
+    clueReward: 'CLUE #11: The missing blueprints are hidden behind the auditorium screen.',
   },
 };

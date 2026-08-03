@@ -15,6 +15,7 @@ import AsteroidShooterMinigame from '@/app/components/minigames/AsteroidShooterM
 import BouncingCansMinigame from '@/app/components/minigames/BouncingCansMinigame';
 import TilesMinigame from '@/app/components/minigames/TilesMinigame';
 import BarrelBasketballMinigame from '@/app/components/minigames/BarrelBasketballMinigame';
+import TangramMinigame from '@/app/components/minigames/TangramMinigame';
 
 export default function QuestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -74,6 +75,9 @@ export default function QuestPage({ params }: { params: Promise<{ id: string }> 
 
       case 'tiles':
         return <TilesMinigame targetScore={quest.targetScore} onWin={handleWin} />;
+
+      case 'tangram':
+        return <TangramMinigame onWin={handleWin} />;
 
       case 'barrel':
         return (
