@@ -158,13 +158,13 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     clueReward: 'CLUE #7: The final vault password is "NEBULA-42".',
   },
   'can-station': {
-    id: 'can-station',
-    title: 'Recycling Rampage',
-    locationName: 'Student Union Plaza',
+    id: 'asd',
+    title: 'asd',
+    locationName: 'asd',
     type: 'bounce-can',
-    instructions: 'Tap falling cans to shoot them upward and keep them airborne for 30 seconds!',
+    instructions: 'asd',
     targetTime: 30,
-    clueReward: 'CLUE #8: The secret emblem is located under the grand arches.',
+    clueReward: 'asd',
   },
   'tiles-station': {
     id: 'tiles-station',
