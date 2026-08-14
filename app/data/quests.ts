@@ -102,12 +102,12 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
   'a-library-station': {
     id: 'a-library-station',
     team: 'A',
-    title: 'The Great Archives',
-    locationName: 'Main Library - 2nd Floor',
+    title: 'El gran Inicio',
+    locationName: 'Inicio',
     type: 'flappy',
-    instructions: 'Navigate through 5 obstacles to unlock the archive vault key!',
+    instructions: 'Atraviesa cinco obstaculos para obtener la siguiente pista ',
     targetScore: 5,
-    clueReward: 'CLUE #1-A: The secret word is "DISCOVERY".',
+    clueReward: 'Pista 1: TBD puerta cuartucho.',
   },
   'a-fountain-station': {
     id: 'a-fountain-station',
