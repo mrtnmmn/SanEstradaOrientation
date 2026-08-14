@@ -223,7 +223,7 @@ export const QUEST_REGISTRY: Record<string, QuestConfig> = {
     type: 'flappy',
     instructions: 'Atraviesa cinco obstaculos para obtener la siguiente pista.',
     targetScore: 5,
-    clueReward: 'Pista: Si al guna vez os han dejado colgados, buscad donde secan los trapos mojados.',,
+    clueReward: 'Pista: Si al guna vez os han dejado colgados, buscad donde secan los trapos mojados.',
   },
   'b-fountain-station': {
     id: 'b-fountain-station',
